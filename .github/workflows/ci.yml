@@ -33,6 +33,10 @@ jobs:
       - name: go vet
         run: |
           for d in ${{ steps.discover.outputs.dirs }}; do
+            if [ -z "$(find "$d" -name '*.go' -print -quit)" ]; then
+              echo "==> vet $d (skipped: no Go files yet)"
+              continue
+            fi
             echo "==> vet $d"
             (cd "$d" && go vet ./...)
           done
@@ -40,6 +44,10 @@ jobs:
       - name: go test (race)
         run: |
           for d in ${{ steps.discover.outputs.dirs }}; do
+            if [ -z "$(find "$d" -name '*.go' -print -quit)" ]; then
+              echo "==> test $d (skipped: no Go files yet)"
+              continue
+            fi
             echo "==> test $d"
             (cd "$d" && go test ./... -race)
           done

@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+
+      # The lab grows one project at a time, so CI discovers the project
+      # directories at runtime instead of hard-coding a matrix.
+      - name: Discover projects
+        id: discover
+        run: |
+          dirs=$(ls -d projects/*/ 2>/dev/null | sed 's:/$::' | tr '\n' ' ')
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+
+      - name: gofmt check
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "gofmt needed on:" "$unformatted"
+            exit 1
+          fi
+
+      - name: go vet
+        run: |
+          for d in ${{ steps.discover.outputs.dirs }}; do
+            echo "==> vet $d"
+            (cd "$d" && go vet ./...)
+          done
+
+      - name: go test (race)
+        run: |
+          for d in ${{ steps.discover.outputs.dirs }}; do
+            echo "==> test $d"
+            (cd "$d" && go test ./... -race)
+          done

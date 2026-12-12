@@ -1,0 +1,13 @@
+# Binaries and build artifacts
+bin/
+*.exe
+
+# Local runtime data
+data/
+
+# Secrets
+.env
+
+# Editor / OS noise
+.DS_Store
+*.swp

@@ -176,7 +176,7 @@ master (base: README + lab scaffolding + merged projects)
 
 ## 9. Prerequisites
 
-- **Go 1.24.5+** (`go version`) — verified installed
+- **Go 1.27+** (`go version`) — verified installed (go1.27.5 darwin/arm64)
 - `git`, `make` (optional — plain `go` commands work everywhere)
 - Comfortable with Go basics: structs, slices, maps, interfaces, functions, `defer`. Everything else is taught in-project.
 

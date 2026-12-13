@@ -20,7 +20,7 @@ Build a learning lab of **5 independent, runnable Go projects** — 3 mid-level,
 
 - **Core Go only. No AI, no LLM calls, no Kimchi API.**
 - **Stdlib-first.** The *only* non-stdlib dependency across the whole lab is `modernc.org/sqlite` in P2 (verified CGO-free, driver name `"sqlite"`). Everything else uses Go's standard library — `errgroup`, cobra, viper, testify etc. are deliberately excluded: reimplementing them small-scale *is* the exercise.
-- **Go 1.24.5** (verified installed at `/usr/local/go/bin/go`). Module directive `go 1.24`, released features only (Go 1.22 routing/mux patterns OK).
+- **Go 1.27.5** (verified installed at `/opt/homebrew/bin/go`, Homebrew). Module directive `go 1.27`, released features only (Go 1.22 routing/mux patterns OK).
 - Teaching delivery: plain-text diagrams, comments that explain *why* (not *what*), short `NOTES.md` per project with a concept-to-code map. No hand-wavy stubs, no `TODO` placeholders in shipped code.
 - Local development only: no remote pushes, no GitHub repo renames, no publishing without explicit user approval. Remote repo is currently `chanchalvdev/go-ai-lead`.
 - Secrets/service work: none. All projects are offline except P2's local REST calls and P4's localhost networking.

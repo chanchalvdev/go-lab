@@ -1,0 +1,4 @@
+[
+  {"id": "good-task", "kind": "compute", "duration_ms": 50},
+  {"id": "typo-task", "kind": "sleep", "duration_millis": 500}
+]

@@ -1,0 +1,10 @@
+[
+  {"id": "quick-compute", "kind": "compute", "duration_ms": 40},
+  {"id": "slow-sleep", "kind": "sleep", "duration_ms": 600},
+  {"id": "flaky-fetch", "kind": "fetch", "duration_ms": 80, "might_fail": true},
+  {"id": "another-compute", "kind": "compute", "duration_ms": 120},
+  {"id": "another-sleep", "kind": "sleep", "duration_ms": 250},
+  {"id": "third-fetch", "kind": "fetch", "duration_ms": 30, "might_fail": true},
+  {"id": "instant-compute", "kind": "compute", "duration_ms": 5},
+  {"id": "long-fetch", "kind": "fetch", "duration_ms": 900}
+]

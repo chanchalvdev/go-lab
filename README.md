@@ -126,10 +126,38 @@ Every project (including P1) follows the same full lifecycle, **planned and appr
 | **5. Review** | Recap: concept → file map, design tradeoffs, 2–3 exercises for you | Recap report — **hard stop until you say continue** |
 | **6. Deploy** | Learning-lab deployment: `go build` release binaries, README run instructions, (P2/P4) optional container; branch merged forward to the next project's base | Built artifacts + how to run them |
 
-## 8. Branch strategy
+## 8. Repository & branch strategy
+
+### 8.1 One repo while learning, five repos when published
+
+This lab is developed as **one repository containing five independent Go modules**.
+That is the right shape *while learning* — one clone, one `go.work`, one CI, and the
+whole learning path visible side by side.
+
+For a **GitHub profile**, the five modules become **five separate public repositories**
+once each project is finished. Why: a pinned repository is one tile on a profile, and
+GitHub allows **six pins**. A monorepo would permanently use one slot for five
+projects, so each finished project gets its own repo, its own description, its own
+topics, and its own pin.
+
+| Phase | When | What happens |
+|-------|------|--------------|
+| 1. Learn | now | Build inside `go-lab`, one branch per project, PR → `master` |
+| 2. Extract | as each project merges | `git filter-repo` the project folder into its own repo, history intact |
+| 3. Polish | after extraction | Per-repo README (problem → design → demo output), topics, release tag |
+| 4. Pin | when 2–3 projects are done | Pin all five finished projects (limit: 6) |
+| 5. Profile | at the end | Create public `chanchalvdev/chanchalvdev` with a README.md → your profile shows the journey |
+
+`go-lab` stays public as the **curriculum** repo: its README is the learning path, which
+is itself a credible artifact.
+
+The exact, repeatable extraction recipe (commands, import-path rewrite, README template,
+topic list per project) lives in **[`docs/plans/extraction-playbook.md`](docs/plans/extraction-playbook.md)**.
+
+### 8.2 Branches
 
 ```
-master (base: README + lab scaffolding)
+master (base: README + lab scaffolding + merged projects)
   ├── p1-taskflow   ← current
   ├── p2-ledger
   ├── p3-streampipe
@@ -137,9 +165,12 @@ master (base: README + lab scaffolding)
   └── p5-lintlite
 ```
 
-- One branch per project; **linear progression** — when a project finishes, its branch becomes the base for the next.
-- All five branches exist from day one (created at the same commit); they get fast-forwarded/rebased onto the previous project's tip as work begins.
-- Nothing is pushed to GitHub, and the `go-ai-lead` → `go-lab` remote rename is **not** done without your explicit confirmation.
+- One branch per project; **linear progression** — each project branches from the point
+  where the previous project merged into `master`, so every project's diff against
+  `master` contains only its own work.
+- `go.work` is **canonical**: it lists all five modules identically on every branch, so
+  no branch ever has to edit it and merges never conflict there.
+- Nothing is pushed, force-pushed, or merged without explicit approval.
 
 ## 9. Prerequisites
 

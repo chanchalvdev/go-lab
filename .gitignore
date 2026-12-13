@@ -8,7 +8,7 @@ data/
 # Secrets
 .env
 
-# Kimchi working folder (local plans, ferments, scratch docs)
+# Kimchi local tooling folder (must stay out of git; plans live in docs/plans/)
 .kimchi/
 
 # Editor / OS noise

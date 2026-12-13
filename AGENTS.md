@@ -48,7 +48,9 @@ The maintainer wants to *understand the flow*, not just receive code:
 - One Go module per project under `projects/NN-name/`, tied together by the root `go.work`.
 - Every project ships: `NOTES.md` (concept → file map + exercises), `README.md` (run instructions), and tests next to the code they test.
 - Lab-wide gate before any review: `make verify` (fmt-check + vet + race tests).
-- `.kimchi/` is a local working folder — ignore it in git.
+- **Plans live in `docs/plans/` inside the repo — tracked in git and visible in the file panel.**
+  Do NOT create or use a `.kimchi/` folder for plans, notes, or scratch files; the maintainer
+  cannot see hidden/ignored folders and has asked for them to be avoided entirely.
 
 ## 7. Communication
 

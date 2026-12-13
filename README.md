@@ -167,4 +167,4 @@ master (base: README + lab scaffolding)
 
 ---
 
-*Detailed engineering plan: `.kimchi/plans/go-lab-core-go-learning-lab-5-projects-from-mid.md`*
+*Detailed engineering plan: [`docs/plans/go-lab-curriculum.md`](docs/plans/go-lab-curriculum.md) · Project plans: [`docs/plans/`](docs/plans/)*

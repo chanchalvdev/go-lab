@@ -60,6 +60,7 @@ go-lab/
 4. **Deterministic tests** — injected clocks, seeded RNG, simulated networks. No `time.Sleep`-and-pray tests.
 5. **Every project ships `NOTES.md`** — a concept → file map with the *why* behind each design decision, plus exercises.
 6. **Review gates** — nothing moves to the next project without your explicit go-ahead.
+7. **Every project demos itself** — each README includes a demo section with *real terminal output* (progress, retries, report summary); projects with a UI (P2) serve it from the same binary. A project only looks complete when its README proves it works.
 
 ## 6. The five projects, end to end
 
@@ -81,7 +82,8 @@ Double-entry-lite personal ledger: accounts, integer-cents transactions, atomic 
 
 - **Endpoints:** `GET /healthz` · `POST|GET /api/v1/accounts[/{id}]` · `POST /api/v1/transfers` · `GET /api/v1/transactions?account_id=&limit=&cursor=` · `GET /api/v1/reports/monthly?year=&month=`
 - **Stack:** stdlib `net/http` (1.22 method+wildcard routing), middleware chain (request-ID, `slog` logging, panic-recovery → JSON 500, optional bearer auth), strict JSON decoding, `database/sql` + `BeginTx`/deferred `Rollback`, WAL mode + `busy_timeout`
-- **You learn:** DI via constructor-injected interfaces, error taxonomy → HTTP codes (400/404/409/422), `httptest` golden tests, graceful `http.Server.Shutdown`
+- **Dashboard:** an embedded HTML UI served by the **same binary** — `//go:embed` + `html/template`, no JS toolchain, no npm — so the demo of the API is a real web page in a browser, not just curl output
+- **You learn:** DI via constructor-injected interfaces, error taxonomy → HTTP codes (400/404/409/422), `httptest` golden tests, graceful `http.Server.Shutdown`, `//go:embed` (templates compiled into the binary), `html/template` (context-aware auto-escaping)
 - **Accept when:** mid-transfer failure leaves both balances untouched (proven), idempotent retries return the original transfer, cent arithmetic exact, `-race` green
 
 ### P3 — `streampipe` · Streaming Log-Analysis CLI *(mid)*

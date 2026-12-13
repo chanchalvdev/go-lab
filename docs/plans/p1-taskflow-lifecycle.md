@@ -14,7 +14,7 @@ Build a CLI, `taskflow`, that takes a JSON list of tasks and executes them concu
 2. CLI runs end-to-end from `testdata/tasks.json` and writes a valid report.
 3. Every test below exists and passes (≈16 tests).
 4. `NOTES.md` updated with the final concept→file map, the design tradeoffs, and 3 exercises.
-5. `README.md` in the project folder with run instructions you can copy-paste.
+5. `README.md` in the project folder with run instructions you can copy-paste, **plus a demo section showing real terminal output** (progress lines, a retry, and the report summary) so the project reads as complete at a glance.
 6. Committed on `p1-taskflow` and pushed. No PR opened without your say-so.
 
 ---

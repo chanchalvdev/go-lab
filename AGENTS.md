@@ -46,7 +46,7 @@ The maintainer wants to *understand the flow*, not just receive code:
 ## 6. Repo conventions
 
 - One Go module per project under `projects/NN-name/`, tied together by the root `go.work`.
-- Every project ships: `NOTES.md` (concept → file map + exercises), `README.md` (run instructions), and tests next to the code they test.
+- Every project ships: `NOTES.md` (concept → file map + exercises), `README.md` (run instructions **+ a copy-paste demo with real terminal output**), and tests next to the code they test.
 - Lab-wide gate before any review: `make verify` (fmt-check + vet + race tests).
 - **Plans live in `docs/plans/` inside the repo — tracked in git and visible in the file panel.**
   Do NOT create or use a `.kimchi/` folder for plans, notes, or scratch files; the maintainer

@@ -120,6 +120,7 @@ type Runner interface { Run(ctx context.Context, tasks []Task) (<-chan Result, e
 | `modernc.org/sqlite` (only non-stdlib dep), DSN `_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)`, `SetMaxOpenConns(1)` for writer | store |
 | `slog` + custom `slog.Handler` context attrs (request ID via middleware logger) | logging |
 | graceful shutdown `http.Server.Shutdown(ctx)` + signal | main |
+| `//go:embed` + `html/template` (embedded dashboard, no JS toolchain) | `internal/web/` |
 | API tests `httptest.NewServer`, golden JSON, `t.Cleanup` | tests |
 
 **Public interfaces**
@@ -135,9 +136,9 @@ type Store interface {
 
 Endpoints: `GET /healthz`; `POST/GET /api/v1/accounts[/{id}]`; `POST /api/v1/transfers`; `GET /api/v1/transactions?account_id=&limit=&cursor=`; `GET /api/v1/reports/monthly?year=&month=`. Idempotent transfers via client `Idempotency-Key` header (insert-ignore + return original).
 
-**Files Changed**: `projects/02-ledger/go.mod` (+`go.sum`), `cmd/ledger/main.go`, `internal/config/config.go`, `internal/store/store.go` `migrations.go` `accounts.go` `transfers.go`, `internal/domain/domain.go` (errors, money), `internal/api/server.go` `middleware.go` `handlers_*.go` `json.go`, `*_test.go`, `testdata/golden/*.json`, `NOTES.md`, `README.md`, `.env.example` (ledger-only vars).
+**Files Changed**: `projects/02-ledger/go.mod` (+`go.sum`), `cmd/ledger/main.go`, `internal/config/config.go`, `internal/store/store.go` `migrations.go` `accounts.go` `transfers.go`, `internal/domain/domain.go` (errors, money), `internal/api/server.go` `middleware.go` `handlers_*.go` `json.go`, `internal/web/` (embedded dashboard: `//go:embed` templates + `html/template` + tests), `*_test.go`, `testdata/golden/*.json`, `NOTES.md`, `README.md`, `.env.example` (ledger-only vars).
 
-**Accept When**: transfer atomicity proven (failure mid-transfer leaves both balances unchanged — tested via injected constraint); cent arithmetic exact ($0.10 + $0.20 == 30); 404/400/409/422 mapping; idempotency: same key twice → one transfer; pagination cursor stable; graceful shutdown completes in-flight request; `-race` green.
+**Accept When**: transfer atomicity proven (failure mid-transfer leaves both balances unchanged — tested via injected constraint); cent arithmetic exact ($0.10 + $0.20 == 30); 404/400/409/422 mapping; idempotency: same key twice → one transfer; pagination cursor stable; graceful shutdown completes in-flight request; embedded dashboard renders from templates with context-safe escaping (script-injection test passes); `-race` green.
 
 **Test Coverage**: store round-trips per entity, transaction rollback case, idempotency, report aggregation via seeded months; full HTTP integration with real SQLite in temp dir + strict-decode rejection cases; middleware panic & auth tests; money math property test with `testing/quick`.
 

@@ -3,5 +3,4 @@ go 1.24
 use (
 	./projects/01-taskflow
 	./projects/02-ledger
-	./projects/03-streampipe
 )

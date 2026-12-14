@@ -30,7 +30,9 @@ Build a learning lab of **5 independent, runnable Go projects** — 3 mid-level,
 ```
 go-lab/
 ├── go.work                     # stitches the 5 modules together (go work init/use)
-├── Makefile                    # lab-wide targets: test, vet, race, fmt-check, bench
+├── Makefile                    # lab-wide targets: test, vet, race, fmt-check, loccheck, bench
+├── loccheck.json               # size limits (max file/function lines, max line length)
+├── tools/loccheck/             # the tool that enforces loccheck.json (own module, outside go.work)
 ├── README.md                   # curriculum map, learning order, how to run each project
 ├── .gitignore
 ├── .github/workflows/ci.yml    # matrix job over the 5 projects
@@ -58,6 +60,7 @@ go-lab/
 
 - Per module: `gofmt -l .` empty, `go vet ./...`, `go test ./... -race` green, `go build ./...`.
 - Workspace: `go work sync` clean; CI matrix runs the above for all 5.
+- **Size limits:** `make loccheck` (also part of `make verify` and CI) enforces the per-file, per-function and per-line limits in `loccheck.json`. See AGENTS.md section 4b.
 - Each project's own "Accept When" below is the acceptance gate. Tests use only stdlib (`testing`, `httptest`, `testing/quick`, fuzzing where useful) — no assertion library.
 - No live network credentials needed anywhere. P2 storage tests use `t.TempDir()`.
 
@@ -247,7 +250,7 @@ type Node interface { Propose(ctx, cmd Command) (Result, error) } // leader-only
 ## Verification Strategy (project order & gates)
 
 1. `go work sync` after each module is added.
-2. Per chunk: `cd projects/NN-... && go build ./... && go vet ./... && go test ./... -race` green; root `make verify` green (gofmt check + all projects).
+2. Per chunk: `cd projects/NN-... && go build ./... && go vet ./... && go test ./... -race` green; root `make verify` green (gofmt check + all projects + size limits).
 3. P2 runs live REST smoke via `httptest` integration tests (no external service).
 4. P3 benchmark numbers baseline-vs-optimized recorded in NOTES.md.
 5. P4 sim scenarios seeded; failures print seed for repro. Local 3-node smoke optional, not required offline.

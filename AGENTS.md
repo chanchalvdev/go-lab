@@ -34,6 +34,45 @@
 - All tests must pass under `-race`.
 - Keep dependencies out unless the plan explicitly approves one.
 
+## 4b. Size limits — files and functions stay small
+
+**A file or function that outgrows its limit gets split, not excused.**
+
+The limits live in `loccheck.json` at the repo root and are enforced
+mechanically by `tools/loccheck`, which runs as part of `make verify` and
+in CI. A limit that is only written down rots; this one fails the build.
+
+| Limit | Value | What it means |
+|---|---|---|
+| `maxFileCodeLines` | 300 | A file holds one cohesive responsibility. Past this, split it. |
+| `maxFuncCodeLines` | 80 | A function does one thing. Past this, extract a helper. |
+| `maxFuncStatements` | 50 | How much a function does at one level of nesting. |
+| `maxLineLength` | 120 | Matches `golangci-lint`'s `lll` default. |
+
+**A "code line" is a line containing at least one non-comment token.**
+Blank lines and comment-only lines never count towards a limit. That is
+deliberate: this repository comments heavily *on purpose*, because the
+teaching value of a file is in *why* it exists. A limit that punished
+comments would push the comments out, which is the opposite of the goal.
+
+The same counting rule is used by `revive`'s `file-length-limit` and
+`function-length` rules, so the numbers here can be read against any Go
+linter's output.
+
+**Why these numbers:** `maxFuncStatements` is `revive`'s default of 50
+statements, `maxLineLength` is `golangci-lint`'s default of 120 characters,
+and `maxFileCodeLines` is 300 because `revive` ships no default file limit
+(its example uses 100, which is too tight for a file that carries one
+cohesive responsibility and its explanation).
+
+**When a limit is hit:** split by responsibility, not arbitrarily. A file
+that outgrew its limit usually grew a second job; a function that outgrew
+its limit usually grew a branch that wants to be its own function with its
+own name. A limit is a prompt to re-read the code, not a number to route
+around. If a limit genuinely does not fit the code, change the number in
+`loccheck.json` and say why in the commit message — that is a decision, not
+a workaround.
+
 ## 5. Teaching duty
 
 The maintainer wants to *understand the flow*, not just receive code:
@@ -47,7 +86,7 @@ The maintainer wants to *understand the flow*, not just receive code:
 
 - One Go module per project under `projects/NN-name/`, tied together by the root `go.work`.
 - Every project ships: `NOTES.md` (concept → file map + exercises), `README.md` (run instructions **+ a copy-paste demo with real terminal output**), and tests next to the code they test.
-- Lab-wide gate before any review: `make verify` (fmt-check + vet + race tests).
+- Lab-wide gate before any review: `make verify` (fmt-check + vet + race tests + size limits).
 - **Plans live in `docs/plans/` inside the repo — tracked in git and visible in the file panel.**
   Do NOT create or use a `.kimchi/` folder for plans, notes, or scratch files; the maintainer
   cannot see hidden/ignored folders and has asked for them to be avoided entirely.

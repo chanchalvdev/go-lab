@@ -51,3 +51,11 @@ jobs:
             echo "==> test $d"
             (cd "$d" && go test ./... -race)
           done
+
+      # Size limits: a file or function that grows past its limit has to be
+      # split. The tool is its own module and is kept out of go.work, which
+      # has to stay identical on every branch.
+      - name: loccheck (size limits)
+        run: |
+          cd tools/loccheck
+          GOWORK=off go run . -root ../.. -limits ../../loccheck.json

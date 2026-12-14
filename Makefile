@@ -3,7 +3,7 @@ PROJECTS := $(sort $(wildcard projects/*))
 # Modules whose implementation has not started yet (docs + go.mod only)
 # are skipped automatically: go vet / go test fail on packages that have
 # no Go files, so the lab-wide targets guard on that.
-.PHONY: build test test-race vet bench fmt fmt-check verify clean
+.PHONY: build test test-race vet bench fmt fmt-check loccheck verify clean
 
 ## build: compile every project module
 build:
@@ -48,8 +48,22 @@ fmt:
 fmt-check:
 	@out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "gofmt needed on:"; echo "$$out"; exit 1; fi
 
-## verify: the gate that must pass before any review (fmt + vet + race tests)
-verify: fmt-check vet test-race
+## loccheck: fail if any file or function exceeds the size limits
+#
+# The tool lives in tools/loccheck, its own module, and is deliberately not
+# part of go.work: the workspace file has to stay identical on every
+# branch. GOWORK=off keeps it out of the workspace, and it is run from
+# inside its own directory because `go run` resolves the package path
+# relative to the current module.
+#
+# The limits themselves live in loccheck.json at the repo root, so the
+# numbers can be changed without touching Go code.
+loccheck:
+	@echo "==> loccheck (size limits)"
+	@cd tools/loccheck && GOWORK=off go run . -root ../.. -limits ../../loccheck.json
+
+## verify: the gate that must pass before any review (fmt + vet + race tests + size limits)
+verify: fmt-check vet test-race loccheck
 
 ## clean: remove build artifacts
 clean:

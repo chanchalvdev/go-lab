@@ -1,0 +1,15 @@
+{
+  "maxFileCodeLines": 300,
+  "maxFuncCodeLines": 80,
+  "maxFuncStatements": 50,
+  "maxLineLength": 120,
+  "excludeDirs": [
+    ".git",
+    ".worktrees",
+    "vendor",
+    "testdata",
+    "bin",
+    "node_modules",
+    "tools"
+  ]
+}

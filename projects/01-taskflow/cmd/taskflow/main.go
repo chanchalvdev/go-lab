@@ -1,15 +1,18 @@
 // Command taskflow runs a JSON task list through a bounded, concurrent
 // pipeline.
 //
-// This is the M1 version of the command: it loads a task file and prints
-// what it parsed. The flag handling, progress output, report writer and
-// signal handling arrive in later milestones.
+// This is the M3 version of the command: it loads a task file, runs it
+// through the worker pool and prints one line per task. The flag
+// handling, progress output, report writer and signal handling arrive in
+// later milestones.
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
+	"github.com/chanchalvdev/go-lab/taskflow/internal/runner"
 	"github.com/chanchalvdev/go-lab/taskflow/internal/task"
 )
 
@@ -38,10 +41,23 @@ func run(args []string) error {
 		return fmt.Errorf("parse task file: %w", err)
 	}
 
-	fmt.Printf("loaded %d tasks\n", len(tasks))
-	for _, t := range tasks {
-		fmt.Printf("  %-18s kind=%-8s duration=%dms might_fail=%t\n",
-			t.ID, t.Kind, t.DurationMS, t.MightFail)
+	pool, err := runner.New(runner.Options{
+		Workers:     4,
+		MaxAttempts: 1,
+	})
+	if err != nil {
+		return fmt.Errorf("build pool: %w", err)
+	}
+
+	results, _, err := pool.Run(context.Background(), tasks)
+	if err != nil {
+		return fmt.Errorf("run tasks: %w", err)
+	}
+
+	fmt.Printf("running %d tasks on 4 workers\n", len(tasks))
+	for res := range results {
+		fmt.Printf("  %-18s %-10s attempts=%d duration=%v %s\n",
+			res.TaskID, res.Status, res.Attempts, res.Duration, res.Err)
 	}
 	return nil
 }

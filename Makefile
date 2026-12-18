@@ -3,7 +3,7 @@ PROJECTS := $(sort $(wildcard projects/*))
 # Modules whose implementation has not started yet (docs + go.mod only)
 # are skipped automatically: go vet / go test fail on packages that have
 # no Go files, so the lab-wide targets guard on that.
-.PHONY: build test test-race vet bench fmt fmt-check loccheck apidocs apidocs-build verify clean
+.PHONY: build test test-race vet bench fmt fmt-check loccheck apidocs apidocs-build apidocs-install apidocs-uninstall verify clean
 
 # The address the documentation portal listens on.
 APIDOCS_ADDR ?= localhost:8080
@@ -78,6 +78,28 @@ apidocs-build:
 	@mkdir -p bin
 	@cd tools/apidocs && GOWORK=off go build -o ../../bin/apidocs ./cmd/apidocs
 	@echo "==> built bin/apidocs"
+
+## apidocs-install: install the portal as a macOS background service
+#
+# launchd is the right mechanism for something that should be up whenever
+# the machine is on: it starts at login and restarts the service if it
+# dies. The plist is edited to point at this checkout, so it has to be
+# reinstalled after moving the repository.
+apidocs-install: apidocs-build
+	@mkdir -p $(HOME)/Library/LaunchAgents
+	@sed -e 's|/Users/chanchal/Desktop/Chanchal/go-lab/.worktrees/p1-taskflow|$(CURDIR)|g' \
+		tools/apidocs/com.example.go-lab.apidocs.plist > $(HOME)/Library/LaunchAgents/com.example.go-lab.apidocs.plist
+	@launchctl unload $(HOME)/Library/LaunchAgents/com.example.go-lab.apidocs.plist 2>/dev/null || true
+	@launchctl load $(HOME)/Library/LaunchAgents/com.example.go-lab.apidocs.plist
+	@sleep 1
+	@echo "==> the portal is serving on $(APIDOCS_ADDR)"
+	@echo "    stop it with: launchctl unload $(HOME)/Library/LaunchAgents/com.example.go-lab.apidocs.plist"
+
+## apidocs-uninstall: stop the portal service
+apidocs-uninstall:
+	@launchctl unload $(HOME)/Library/LaunchAgents/com.example.go-lab.apidocs.plist 2>/dev/null || true
+	@rm -f $(HOME)/Library/LaunchAgents/com.example.go-lab.apidocs.plist
+	@echo "==> the portal service is removed"
 
 ## verify: the gate that must pass before any review (fmt + vet + race tests + size limits)
 verify: fmt-check vet test-race loccheck

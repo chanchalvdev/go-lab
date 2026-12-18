@@ -31,6 +31,33 @@ Then open <http://localhost:8080>.
 `go.work` has to stay identical on every branch, so the tools are
 deliberately outside the workspace.
 
+### Run it in the background (macOS)
+
+`make apidocs` runs in the foreground and stops when you stop it. To
+have it up whenever the machine is on, install it as a `launchd`
+service:
+
+```bash
+make apidocs-install     # builds, installs and starts it
+make apidocs-uninstall   # stops it and removes the agent
+```
+
+That writes a `launchd` agent into `~/Library/LaunchAgents/`. It starts
+at login, restarts the portal if it dies, and is not tied to any
+terminal session — which matters, because a server started from a
+terminal dies with the terminal.
+
+The agent's path is rewritten to point at this checkout, so it has to be
+reinstalled after moving the repository.
+
+To check on it:
+
+```bash
+launchctl list | grep apidocs
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/
+tail -f /tmp/go-lab-apidocs.log
+```
+
 ---
 
 ## The routes

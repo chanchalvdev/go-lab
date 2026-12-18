@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A launchd agent that keeps the documentation portal running.
+
+  launchd is the right mechanism on macOS for something that has to be
+  up whenever the machine is on: it starts the service at login, restarts
+  it if it dies, and it is not tied to any terminal session.
+
+  Install it with:
+    cp tools/apidocs/com.example.go-lab.apidocs.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.example.go-lab.apidocs.plist
+
+  Stop it with:
+    launchctl unload ~/Library/LaunchAgents/com.example.go-lab.apidocs.plist
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.example.go-lab.apidocs</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/chanchal/Desktop/Chanchal/go-lab/.worktrees/p1-taskflow/bin/apidocs</string>
+        <string>-root</string>
+        <string>/Users/chanchal/Desktop/Chanchal/go-lab/.worktrees/p1-taskflow</string>
+        <string>-addr</string>
+        <string>localhost:8080</string>
+    </array>
+
+    <!-- The portal is a local tool, not a network service. -->
+    <key>ProcessType</key>
+    <string>Interactive</string>
+
+    <!-- Restart if it crashes, but not in a tight loop. -->
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/tmp/go-lab-apidocs.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/go-lab-apidocs.log</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+</dict>
+</plist>

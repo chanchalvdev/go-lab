@@ -186,7 +186,11 @@ Everything in the lab is documented on **one port**:
 
 ```bash
 make apidocs            # serves on http://localhost:8080
+make apidocs-install    # installs it as a macOS background service
 ```
+
+The `apidocs-install` target registers a `launchd` agent, so the portal
+is up whenever the machine is on and restarts itself if it dies.
 
 It serves the guide and notes of every project, the Go API of every
 package, and an **OpenAPI reference** rendered by [Scalar](https://scalar.com).

@@ -34,6 +34,9 @@ func (p *Pool) simulatedExec(ctx context.Context, t task.Task, attempt int) erro
 // without inventing an error message of their own.
 var ErrTaskFailed = errors.New("task failed")
 
+// errAlwaysFails is the error used by the failing executors.
+var errAlwaysFails = ErrTaskFailed
+
 // failingExec returns an executor that always fails with ErrTaskFailed.
 func failingExec() Executor {
 	return func(context.Context, task.Task, int) error {

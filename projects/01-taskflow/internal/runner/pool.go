@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"sort"
 	"sync"
 	"time"
 
@@ -86,6 +87,12 @@ type Pool struct {
 	opts  Options
 	clock Clock
 	exec  Executor
+	// startedAt is the time the pool was created. It is the origin for
+	// the slot offsets.
+	startedAt time.Time
+	// limiter paces the start of the attempts. It is nil when the rate is
+	// unlimited, which is the case the limiter checks for itself.
+	limiter *rateLimiter
 
 	mu sync.Mutex
 	// closed marks the pool as shut down. A shut-down pool starts no more
@@ -93,6 +100,41 @@ type Pool struct {
 	closed bool
 	// activeCancel stops the run currently in flight, if any.
 	activeCancel context.CancelFunc
+	// slots records the offset of each attempt's slot from the start of
+	// the run.
+	// The slots are the proof that the rate limit held: they are spaced
+	// by the limiter's interval, whatever the scheduling did. Reading
+	// them back is more reliable than watching the clock, because the
+	// clock may jump when a wait moves it.
+	slots []time.Duration
+}
+
+// recordSlot notes the offset of the time an attempt was allowed to
+// start.
+//
+// A zero offset means the run was unlimited, so there was no slot at all.
+func (p *Pool) recordSlot(slot time.Time) {
+	if slot.IsZero() {
+		return
+	}
+	p.mu.Lock()
+	p.slots = append(p.slots, slot.Sub(p.startedAt))
+	p.mu.Unlock()
+}
+
+// Slots returns the offsets of the slots the attempts were given.
+//
+// The result is sorted, because the attempts start concurrently and the
+// order in which they claimed a slot is not the order in which they
+// started.
+func (p *Pool) Slots() []time.Duration {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	out := make([]time.Duration, len(p.slots))
+	copy(out, p.slots)
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
 }
 
 // New builds a Pool from the given options.
@@ -111,7 +153,8 @@ func New(opts Options) (*Pool, error) {
 		opts.Rand = rand.Float64
 	}
 
-	p := &Pool{opts: opts, clock: opts.Clock}
+	p := &Pool{opts: opts, clock: opts.Clock, startedAt: opts.Clock.Now()}
+	p.limiter = newRateLimiter(opts.RatePerSec, opts.Clock)
 	if opts.Exec != nil {
 		p.exec = opts.Exec
 	} else {
@@ -324,8 +367,18 @@ func (p *Pool) runTask(ctx context.Context, t task.Task) task.Result {
 	for attempt := 1; attempt <= p.opts.MaxAttempts; attempt++ {
 		attempts = attempt
 
+		// The rate limit applies to the start of every attempt, not just
+		// the first one: a retry is another call to the target.
+		slot, err := p.limiter.wait(ctx)
+		if err != nil {
+			status = task.StatusCanceled
+			lastMsg = "canceled while waiting for the rate limit"
+			break
+		}
+		p.recordSlot(slot)
+
 		attemptCtx, cancel := p.attemptContext(ctx)
-		err := p.exec(attemptCtx, t, attempt)
+		err = p.exec(attemptCtx, t, attempt)
 
 		// The status and the message are read before the attempt
 		// context is canceled. Canceling it would replace the cause

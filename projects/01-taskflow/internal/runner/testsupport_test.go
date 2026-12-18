@@ -88,3 +88,44 @@ func waitForInflight(t *testing.T, tr *tracker, n int64) {
 		time.Sleep(time.Millisecond)
 	}
 }
+
+// startSignal reports that a task has started.
+//
+// The channel is buffered, and that is the whole point. An executor that
+// signals before the test has reached its receive must not have the
+// signal dropped: an unbuffered channel with a non-blocking send loses
+// the signal exactly in that case, and the test then waits forever. The
+// buffer makes the signal wait for the reader instead of vanishing.
+type startSignal struct {
+	ch chan struct{}
+}
+
+// newStartSignal returns a signal that can be fired once.
+func newStartSignal() *startSignal {
+	return &startSignal{ch: make(chan struct{}, 1)}
+}
+
+// signal records that a task started.
+//
+// It never blocks and never loses the signal, so an executor can call it
+// without caring whether the test is listening yet.
+func (s *startSignal) signal() {
+	select {
+	case s.ch <- struct{}{}:
+	default:
+	}
+}
+
+// wait blocks until a task has started.
+//
+// The wait is bounded, so a broken run fails with a message instead of
+// hanging until the whole test binary times out.
+func (s *startSignal) wait(t *testing.T) {
+	t.Helper()
+
+	select {
+	case <-s.ch:
+	case <-time.After(2 * time.Second):
+		t.Fatal("no task started within the timeout")
+	}
+}

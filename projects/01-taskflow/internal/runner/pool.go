@@ -137,9 +137,18 @@ func (p *Pool) Run(ctx context.Context, tasks []task.Task) (<-chan task.Result, 
 		return nil, nil, errors.New("no tasks to run")
 	}
 
-	runCtx, cancel := context.WithCancel(ctx)
-	if err := p.start(runCtx, cancel); err != nil {
-		cancel()
+	// The run has its own context so that the pool can stop its workers
+	// without touching the caller's context.
+	runCtx, cancelRun := context.WithCancel(ctx)
+
+	// The stop signal is separate from the context on purpose. A graceful
+	// stop asks the workers to finish what they have and start nothing
+	// new; it must not cancel the context, because that would abort the
+	// tasks that are still running.
+	stop := newStopSignal()
+
+	if err := p.start(runCtx, cancelRun); err != nil {
+		cancelRun()
 		return nil, nil, err
 	}
 
@@ -157,14 +166,30 @@ func (p *Pool) Run(ctx context.Context, tasks []task.Task) (<-chan task.Result, 
 	// reason: the consumer sets the pace, not the producer.
 	results := make(chan task.Result, workers)
 
+	// One wait group covers the workers and the feeder, because both of
+	// them can send to the results channel. The channel may only be closed
+	// once neither of them is running.
 	var wg sync.WaitGroup
-	wg.Add(workers)
-	for i := 0; i < workers; i++ {
-		go p.worker(runCtx, queue, results, &wg)
+	wg.Add(workers + 1)
+
+	r := &runState{
+		ctx:     runCtx,
+		stop:    stop,
+		queue:   queue,
+		results: results,
+		wg:      &wg,
 	}
 
-	go p.feed(runCtx, queue, tasks)
-	go p.closeResults(&wg, results, cancel)
+	for i := 0; i < workers; i++ {
+		go p.worker(r)
+	}
+
+	go p.feed(r, tasks)
+	go p.closeResults(r, cancelRun)
+
+	// The cancel function is the graceful stop. It stops the intake and
+	// lets the in-flight work drain.
+	cancel := func() { stop.stop() }
 
 	return results, cancel, nil
 }
@@ -187,31 +212,67 @@ func (p *Pool) start(ctx context.Context, cancel context.CancelFunc) error {
 // feed pushes the tasks into the queue and then closes it.
 //
 // Closing the queue is what tells the workers there is no more work: they
-// drain what is left and exit.
-func (p *Pool) feed(ctx context.Context, queue chan<- task.Task, tasks []task.Task) {
-	defer close(queue)
+// drain what is left and exit. The feeder stops as soon as the run is
+// asked to stop, so a canceled run does not keep filling the queue.
+//
+// The tasks the feeder was holding when it stopped are reported as
+// canceled. Without that they would vanish without a result and the
+// report would not add up.
+func (p *Pool) feed(r *runState, tasks []task.Task) {
+	defer r.wg.Done()
+	defer close(r.queue)
 
-	for _, t := range tasks {
+	for i, t := range tasks {
+		if shouldStop(r.ctx, r.stop) {
+			p.reportUnstarted(r.ctx, r.results, tasks[i:])
+			return
+		}
 		select {
-		case queue <- t:
-		case <-ctx.Done():
+		case r.queue <- t:
+		case <-r.ctx.Done():
+			p.reportUnstarted(r.ctx, r.results, tasks[i:])
+			return
+		case <-r.stop.done():
+			p.reportUnstarted(r.ctx, r.results, tasks[i:])
 			return
 		}
 	}
 }
 
+// runState is the state that belongs to one run of the pool.
+//
+// It exists because the worker and feeder functions were growing a
+// parameter list: every one of them needed the context, the stop signal,
+// the queue, the results channel and the wait group. Grouping them keeps
+// the signatures short and makes it obvious that they are all part of the
+// same run.
+type runState struct {
+	// ctx is the run's context. It is canceled when the caller's context
+	// is canceled or when the pool shuts down.
+	ctx context.Context
+	// stop is the graceful stop signal.
+	stop *stopSignal
+	// queue holds the tasks waiting to be run.
+	queue chan task.Task
+	// results carries the outcome of every task.
+	results chan task.Result
+	// wg tracks the workers and the feeder.
+	wg *sync.WaitGroup
+}
+
 // worker takes tasks from the queue until the queue is closed.
-func (p *Pool) worker(ctx context.Context, queue <-chan task.Task, results chan<- task.Result, wg *sync.WaitGroup) {
-	defer wg.Done()
+//
+// A worker stops taking on new tasks as soon as the run is asked to stop,
+// but it always finishes the task it has already started. That is what
+// makes the stop graceful.
+func (p *Pool) worker(r *runState) {
+	defer r.wg.Done()
 
-	for t := range queue {
-		res := p.runTask(ctx, t)
+	for t := range r.queue {
+		res := p.runTask(r.ctx, t)
+		p.sendResult(r.ctx, r.results, res)
 
-		// The send carries the context so that a consumer which stops
-		// reading cannot pin this worker forever.
-		select {
-		case results <- res:
-		case <-ctx.Done():
+		if shouldStop(r.ctx, r.stop) {
 			return
 		}
 	}
@@ -220,10 +281,18 @@ func (p *Pool) worker(ctx context.Context, queue <-chan task.Task, results chan<
 // closeResults closes the results channel once every worker has finished.
 //
 // The channel is closed rather than sent a sentinel value, so the caller
-// can range over it without checking for a magic result.
-func (p *Pool) closeResults(wg *sync.WaitGroup, results chan task.Result, cancel context.CancelFunc) {
-	wg.Wait()
-	close(results)
+// can range over it without checking for a magic result. The tasks left
+// in the queue are reported as canceled first, so that every task the run
+// was given is accounted for.
+func (p *Pool) closeResults(r *runState, cancel context.CancelFunc) {
+	r.wg.Wait()
+
+	// The workers have all stopped and the feeder has closed the queue, so
+	// it can be drained without blocking. The tasks left in it are the ones
+	// that were queued but never started.
+	p.reportPending(r.ctx, r.queue, r.results)
+
+	close(r.results)
 
 	p.mu.Lock()
 	p.activeCancel = nil
@@ -235,40 +304,36 @@ func (p *Pool) closeResults(wg *sync.WaitGroup, results chan task.Result, cancel
 // runTask executes one task and reports the outcome.
 //
 // The duration covers the whole execution, so it is the time the task
-// actually took rather than a sum of parts.
+// actually took rather than a sum of parts. The attempt gets its own
+// bounded context, so a task that hangs is cut off at the timeout.
 func (p *Pool) runTask(ctx context.Context, t task.Task) task.Result {
+	attemptCtx, cancel := p.attemptContext(ctx)
+	defer cancel()
+
 	start := p.clock.Now()
-	err := p.exec(ctx, t, 1)
+	err := p.exec(attemptCtx, t, 1)
 	duration := p.clock.Now().Sub(start)
 
 	res := task.Result{
 		TaskID:   t.ID,
-		Status:   classify(err),
+		Status:   statusFor(attemptCtx, err),
 		Attempts: 1,
 		Duration: duration,
 	}
-	if err != nil {
-		res.Err = err.Error()
+	if res.Status != task.StatusSucceeded {
+		res.Err = errorText(attemptCtx, err)
 	}
 	return res
-}
-
-// classify turns the outcome of an attempt into a task status.
-//
-// It is a function of its own so that the later milestones can extend it
-// in one place: a timeout and a cancellation have to be told apart from
-// an ordinary failure.
-func classify(err error) task.Status {
-	if err != nil {
-		return task.StatusFailed
-	}
-	return task.StatusSucceeded
 }
 
 // Shutdown closes the pool for good.
 //
 // A run that is in flight is stopped, and any later call to Run is
 // rejected instead of starting work that nobody asked for any more.
+//
+// Shutdown is a hard stop: it cancels the run's context, so the tasks
+// that are still running are abandoned rather than drained. The graceful
+// stop is the cancel function returned by Run.
 func (p *Pool) Shutdown() {
 	p.mu.Lock()
 	p.closed = true

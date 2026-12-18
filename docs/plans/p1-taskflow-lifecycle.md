@@ -1,6 +1,6 @@
 # P1 · taskflow — Full Development Lifecycle Plan
 
-> Branch: `p1-taskflow` · Level: mid · Status: **awaiting your approval before any code is written**
+> Branch: `p1-taskflow` · Level: mid · Status: **complete** — all nine milestones delivered, pushed and green in CI
 > Repo root: `/Users/chanchal/Desktop/Chanchal/go-lab` · Module: `github.com/chanchalvdev/go-lab/taskflow`
 
 ---

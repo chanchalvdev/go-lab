@@ -3,7 +3,10 @@ PROJECTS := $(sort $(wildcard projects/*))
 # Modules whose implementation has not started yet (docs + go.mod only)
 # are skipped automatically: go vet / go test fail on packages that have
 # no Go files, so the lab-wide targets guard on that.
-.PHONY: build test test-race vet bench fmt fmt-check loccheck verify clean
+.PHONY: build test test-race vet bench fmt fmt-check loccheck apidocs apidocs-build verify clean
+
+# The address the documentation portal listens on.
+APIDOCS_ADDR ?= localhost:8080
 
 ## build: compile every project module
 build:
@@ -61,6 +64,20 @@ fmt-check:
 loccheck:
 	@echo "==> loccheck (size limits)"
 	@cd tools/loccheck && GOWORK=off go run . -root ../.. -limits ../../loccheck.json
+
+## apidocs: serve the documentation portal for the whole lab
+#
+# One port: the guide and notes of every project, the Go API of every
+# package, and an OpenAPI reference generated from the source. The Scalar
+# bundle is vendored, so it works with no internet connection.
+apidocs:
+	@cd tools/apidocs && GOWORK=off go run ./cmd/apidocs -root ../.. -addr $(APIDOCS_ADDR)
+
+## apidocs-build: build the portal binary into bin/
+apidocs-build:
+	@mkdir -p bin
+	@cd tools/apidocs && GOWORK=off go build -o ../../bin/apidocs ./cmd/apidocs
+	@echo "==> built bin/apidocs"
 
 ## verify: the gate that must pass before any review (fmt + vet + race tests + size limits)
 verify: fmt-check vet test-race loccheck

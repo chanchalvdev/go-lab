@@ -1,0 +1,52 @@
+{{define "project.html"}}{{template "head" .}}
+<nav class="crumbs"><a href="/">Projects</a> / {{.Project.Title}}</nav>
+<h1>{{.Project.Title}}</h1>
+<p class="meta">
+  <span class="level">{{.Project.Level}}</span>
+  <span class="module">{{.Project.Module}}</span>
+</p>
+
+{{if .Project.Concepts}}
+<section>
+  <h2>What it teaches</h2>
+  <ul class="concepts wide">
+    {{range .Project.Concepts}}<li>{{.}}</li>{{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if .Project.HasCode}}
+<section>
+  <h2>Packages</h2>
+  <table class="table">
+    <thead><tr><th>Package</th><th>Path</th><th>Documentation</th></tr></thead>
+    <tbody>
+    {{range .Project.Packages}}
+      <tr>
+        <td><a href="/projects/{{$.Project.ID}}/api#pkg-{{.Name}}">{{.Name}}</a></td>
+        <td><code>{{.Path}}</code></td>
+        <td>{{.Doc}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
+
+<section>
+  <h2>Notes</h2>
+  <div class="prose">{{.Notes}}</div>
+</section>
+
+{{if .Readme}}
+<section>
+  <h2>Readme</h2>
+  <div class="prose">{{.Readme}}</div>
+</section>
+{{end}}
+
+<section class="cta">
+  <a class="button" href="/projects/{{.Project.ID}}/api">Go API of {{.Project.Title}}</a>
+  <a class="button ghost" href="/api/docs">API reference</a>
+</section>
+{{template "foot" .}}{{end}}

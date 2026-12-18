@@ -9,7 +9,6 @@
     "vendor",
     "testdata",
     "bin",
-    "node_modules",
-    "tools"
+    "node_modules"
   ]
 }

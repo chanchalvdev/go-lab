@@ -42,6 +42,11 @@ The limits live in `loccheck.json` at the repo root and are enforced
 mechanically by `tools/loccheck`, which runs as part of `make verify` and
 in CI. A limit that is only written down rots; this one fails the build.
 
+The rule covers the whole repository, including the tools under
+`tools/`. The checker is not excluded from its own scan: a rule that
+does not apply to the code that implements it is a rule with a hole in
+it.
+
 | Limit | Value | What it means |
 |---|---|---|
 | `maxFileCodeLines` | 300 | A file holds one cohesive responsibility. Past this, split it. |

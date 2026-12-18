@@ -59,3 +59,22 @@ jobs:
         run: |
           cd tools/loccheck
           GOWORK=off go run . -root ../.. -limits ../../loccheck.json
+
+      # The documentation portal: the OpenAPI document is generated from
+      # the Go source, so CI checks that it can be generated at all.
+      - name: apidocs (generate the OpenAPI document)
+        run: |
+          cd tools/apidocs
+          GOWORK=off go build ./...
+          GOWORK=off go test ./... -race
+          GOWORK=off go build -o apidocs ./cmd/apidocs
+          ./apidocs -root ../.. -addr localhost:8099 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8099/api/docs/openapi.json -o /tmp/openapi.json; then
+              break
+            fi
+            sleep 1
+          done
+          test -s /tmp/openapi.json
+          python3 -c "import json;d=json.load(open('/tmp/openapi.json'));assert d['openapi'].startswith('3.1')"
+          kill %1 2>/dev/null || true

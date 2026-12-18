@@ -1,0 +1,42 @@
+{{define "api.html"}}{{template "head" .}}
+<nav class="crumbs">
+  <a href="/">Projects</a> / <a href="/projects/{{.Project.ID}}/">{{.Project.Title}}</a> / API
+</nav>
+<h1>{{.Project.Title}} &mdash; Go API</h1>
+<p class="lead">
+  Generated from the doc comments in the source. This is the same API the
+  compiler sees, so it cannot describe something that does not exist.
+</p>
+
+{{range .APIs}}
+<section id="pkg-{{.Package.Name}}">
+  <h2>package {{.Package.Name}}</h2>
+  {{if .Package.Doc}}<p class="doc">{{.Package.Doc}}</p>{{end}}
+  <p class="path"><code>{{.Package.Path}}</code></p>
+
+  {{if .Docs}}
+  <table class="table">
+    <thead><tr><th>Declaration</th><th>Documentation</th></tr></thead>
+    <tbody>
+    {{range .Docs}}
+      <tr>
+        <td><code class="sig">{{.Signature}}</code></td>
+        <td>{{.Doc}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="muted">No exported declarations yet.</p>
+  {{end}}
+</section>
+{{end}}
+
+{{if not .APIs}}
+<section><p class="muted">This project has no Go code yet.</p></section>
+{{end}}
+
+<section class="cta">
+  <a class="button ghost" href="/projects/{{.Project.ID}}/">Back to {{.Project.Title}}</a>
+</section>
+{{template "foot" .}}{{end}}

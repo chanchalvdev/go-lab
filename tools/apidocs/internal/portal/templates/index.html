@@ -1,0 +1,29 @@
+{{define "index.html"}}{{template "head" .}}
+<h1>go-lab</h1>
+<p class="lead">
+  Five Go projects, one per level of difficulty. Every project is a real,
+  working program with tests, a benchmark and notes that explain the design.
+</p>
+
+<div class="grid">
+{{range .Projects}}
+  <article class="card{{if not .HasCode}} card-planned{{end}}">
+    <div class="card-head">
+      <span class="num">{{.Number}}</span>
+      <h2><a href="/projects/{{.ID}}/">{{.Title}}</a></h2>
+      <span class="level">{{.Level}}</span>
+    </div>
+    {{if .Concepts}}
+    <ul class="concepts">
+      {{range .Concepts}}<li>{{.}}</li>{{end}}
+    </ul>
+    {{end}}
+    <div class="card-links">
+      <a href="/projects/{{.ID}}/">Guide</a>
+      {{if .HasCode}}<a href="/projects/{{.ID}}/api">Go API</a>{{end}}
+    </div>
+    {{if not .HasCode}}<p class="planned">Not started yet.</p>{{end}}
+  </article>
+{{end}}
+</div>
+{{template "foot" .}}{{end}}

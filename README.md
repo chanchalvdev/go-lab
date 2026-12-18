@@ -180,6 +180,30 @@ master (base: README + lab scaffolding + merged projects)
 - `git`, `make` (optional — plain `go` commands work everywhere)
 - Comfortable with Go basics: structs, slices, maps, interfaces, functions, `defer`. Everything else is taught in-project.
 
+## 9b. The documentation portal
+
+Everything in the lab is documented on **one port**:
+
+```bash
+make apidocs            # serves on http://localhost:8080
+```
+
+It serves the guide and notes of every project, the Go API of every
+package, and an **OpenAPI reference** rendered by [Scalar](https://scalar.com).
+
+Two things make it worth having:
+
+- **The OpenAPI document is generated from the Go source**, so it cannot
+  drift from the code it describes. A hand-written `openapi.yaml` is a
+  second source of truth that goes stale the moment a field is renamed.
+- **The Scalar bundle is vendored** into the binary, so the portal works
+  with no internet connection — the same no-npm rule P2's dashboard
+  follows.
+
+It is built with the standard library only, including the OpenAPI
+generator (`go/ast` + `go/types`). See
+[`tools/apidocs/README.md`](tools/apidocs/README.md) for the details.
+
 ## 10. How to study each project
 
 1. Read the project's `NOTES.md` **before** the code — concept → file map.

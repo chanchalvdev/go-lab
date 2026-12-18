@@ -1,0 +1,31 @@
+{{define "docs.html"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API reference — go-lab</title>
+<style>
+  body { margin: 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+{{/*
+  The Scalar bundle is vendored, so this page works with no internet
+  connection at all. It is the strongest of the open-source renderers:
+  full OpenAPI 3.1, a built-in API client, and it can send a real
+  request from the page.
+*/}}
+<script src="/api/docs/scalar.js"></script>
+<script>
+  Scalar.createApiReference('#app', {
+    url: '{{.SpecURL}}',
+    theme: 'purple',
+    darkMode: false,
+    hideDownloadButton: false,
+  })
+</script>
+</body>
+</html>
+{{end}}

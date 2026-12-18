@@ -1,0 +1,27 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">go&#8209;lab</a>
+  <nav>
+    <a href="/">Projects</a>
+    <a href="/api/docs">API reference</a>
+  </nav>
+</header>
+<main>
+{{end}}
+
+{{define "foot"}}
+</main>
+<footer class="footer">
+  <p>Every page here is generated from the source of the lab. Nothing is written twice.</p>
+</footer>
+</body>
+</html>
+{{end}}

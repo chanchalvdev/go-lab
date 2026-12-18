@@ -301,27 +301,67 @@ func (p *Pool) closeResults(r *runState, cancel context.CancelFunc) {
 	cancel()
 }
 
-// runTask executes one task and reports the outcome.
+// runTask executes one task, retrying it when the failure is worth
+// retrying, and reports the outcome.
 //
-// The duration covers the whole execution, so it is the time the task
-// actually took rather than a sum of parts. The attempt gets its own
-// bounded context, so a task that hangs is cut off at the timeout.
+// The duration covers the whole execution: every attempt plus the backoff
+// waits in between. That is the time the task actually took, not a sum
+// of the attempts alone.
+//
+// A task that fails and is worth retrying goes around the loop again
+// after a backoff. A permanent failure, a timeout and a cancellation all
+// end the loop immediately: none of them would be improved by trying
+// again.
 func (p *Pool) runTask(ctx context.Context, t task.Task) task.Result {
-	attemptCtx, cancel := p.attemptContext(ctx)
-	defer cancel()
-
 	start := p.clock.Now()
-	err := p.exec(attemptCtx, t, 1)
-	duration := p.clock.Now().Sub(start)
+
+	var (
+		attempts int
+		lastMsg  string
+		status   task.Status
+	)
+
+	for attempt := 1; attempt <= p.opts.MaxAttempts; attempt++ {
+		attempts = attempt
+
+		attemptCtx, cancel := p.attemptContext(ctx)
+		err := p.exec(attemptCtx, t, attempt)
+
+		// The status and the message are read before the attempt
+		// context is canceled. Canceling it would replace the cause
+		// with Canceled and hide the timeout that actually happened.
+		status = statusFor(attemptCtx, err)
+		lastMsg = attemptMessage(attemptCtx, err)
+
+		cancel()
+
+		if status == task.StatusSucceeded {
+			break
+		}
+		if !shouldRetry(status, err) {
+			break
+		}
+
+		// Wait before the next attempt. The wait is interruptible, so a
+		// canceled run does not sit through the whole backoff.
+		delay := p.backoffFor(attempt)
+		if err := p.clock.Sleep(ctx, delay); err != nil {
+			// The run was stopped while waiting. The task did not get
+			// another attempt.
+			status = task.StatusCanceled
+			lastMsg = "canceled while waiting to retry"
+			break
+		}
+	}
 
 	res := task.Result{
 		TaskID:   t.ID,
-		Status:   statusFor(attemptCtx, err),
-		Attempts: 1,
-		Duration: duration,
+		Status:   status,
+		Attempts: attempts,
+		Duration: p.clock.Now().Sub(start),
 	}
 	if res.Status != task.StatusSucceeded {
-		res.Err = errorText(attemptCtx, err)
+		res.Err = lastMsg
 	}
 	return res
 }

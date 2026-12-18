@@ -42,19 +42,29 @@ func statusFor(attemptCtx context.Context, err error) task.Status {
 	}
 }
 
-// errorText returns the message that belongs in the result.
+// attemptMessage returns the message that belongs in the result.
 //
 // For a task that was canceled or timed out the cause explains what
 // happened better than the error the executor happened to return, so the
-// cause wins.
-func errorText(attemptCtx context.Context, err error) string {
+// cause wins. A permanent failure is labelled as such, because the reason
+// it was permanent is usually the interesting part.
+func attemptMessage(attemptCtx context.Context, err error) string {
 	if cause := context.Cause(attemptCtx); cause != nil {
 		return cause.Error()
 	}
-	if err != nil {
-		return err.Error()
+	return describeError(err)
+}
+
+// shouldRetry reports whether a failed attempt is worth another try.
+//
+// Only an ordinary failure is retried. A timeout, a cancellation and a
+// permanent failure all end the attempt chain: retrying them would either
+// repeat a hopeless request or fight a stop that is already in progress.
+func shouldRetry(status task.Status, err error) bool {
+	if status != task.StatusFailed {
+		return false
 	}
-	return "task did not complete"
+	return !IsPermanent(err)
 }
 
 // canceledResult is the result of a task that never started.

@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/chanchalvdev/go-lab/taskflow/internal/runner"
 	"github.com/chanchalvdev/go-lab/taskflow/internal/task"
@@ -43,7 +44,9 @@ func run(args []string) error {
 
 	pool, err := runner.New(runner.Options{
 		Workers:     4,
-		MaxAttempts: 1,
+		MaxAttempts: 3,
+		BaseBackoff: 50 * time.Millisecond,
+		MaxBackoff:  500 * time.Millisecond,
 	})
 	if err != nil {
 		return fmt.Errorf("build pool: %w", err)

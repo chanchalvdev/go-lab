@@ -192,7 +192,7 @@ master (base: README + lab scaffolding + merged projects)
 
 | Branch | Project | Status |
 |--------|---------|--------|
-| `p1-taskflow` | Concurrent pipeline CLI | 🟡 Planning next — full lifecycle plan awaiting review |
+| `p1-taskflow` | Concurrent pipeline CLI | 🟢 Complete — worker pool, timeouts, retry with backoff, rate limit, graceful stop, JSON report |
 | `p2-ledger` | REST + SQLite API | ⚪ Planned |
 | `p3-streampipe` | Streaming analysis CLI | ⚪ Planned |
 | `p4-distkv` | Replicated KV store | ⚪ Planned |
